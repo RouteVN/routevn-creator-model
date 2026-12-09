@@ -1,0 +1,168 @@
+schemaVersion: 23
+state:
+  project: {}
+  story:
+    initialSceneId: null
+  tags:
+    images:
+      items: {}
+      tree: []
+    sounds:
+      items: {}
+      tree: []
+    videos:
+      items: {}
+      tree: []
+    characters:
+      items: {}
+      tree: []
+    fonts:
+      items: {}
+      tree: []
+    transforms:
+      items: {}
+      tree: []
+    colors:
+      items: {}
+      tree: []
+    textStyles:
+      items: {}
+      tree: []
+    variables:
+      items: {}
+      tree: []
+    layouts:
+      items: {}
+      tree: []
+    controls:
+      items: {}
+      tree: []
+    animations:
+      items: {}
+      tree: []
+    audioEffects:
+      items: {}
+      tree: []
+    particles:
+      items: {}
+      tree: []
+    spritesheets:
+      items: {}
+      tree: []
+    assetPacks:
+      items: {}
+      tree: []
+  scenes:
+    items: {}
+    tree: []
+  files:
+    items:
+      file-smile:
+        id: file-smile
+        type: image
+        mimeType: image/png
+        size: 1
+        sha256: file-smile-sha256
+      file-angry:
+        id: file-angry
+        type: image
+        mimeType: image/png
+        size: 1
+        sha256: file-angry-sha256
+    tree:
+      - id: file-smile
+        children: []
+      - id: file-angry
+        children: []
+  images:
+    items: {}
+    tree: []
+  spritesheets:
+    items: {}
+    tree: []
+  sounds:
+    items: {}
+    tree: []
+  voices:
+    items: {}
+    tree: []
+  videos:
+    items: {}
+    tree: []
+  animations:
+    items: {}
+    tree: []
+  audioEffects:
+    items: {}
+    tree: []
+  particles:
+    items: {}
+    tree: []
+  characters:
+    items:
+      character-hero:
+        id: character-hero
+        type: character
+        name: Hero
+        sprites:
+          items:
+            folder-default:
+              id: folder-default
+              type: folder
+              name: Default
+            sprite-a:
+              id: sprite-a
+              type: image
+              name: Smile
+              fileId: file-smile
+            sprite-b:
+              id: sprite-b
+              type: image
+              name: Angry
+              fileId: file-angry
+          tree:
+            - id: folder-default
+              children:
+                - id: sprite-a
+                  children: []
+            - id: sprite-b
+              children: []
+        scaleX: 0.5
+        scaleY: 0.5
+      character-rival:
+        id: character-rival
+        type: character
+        name: Rival
+        scaleY: 1.25
+        sprites:
+          items: {}
+          tree: []
+    tree:
+      - id: character-hero
+        children: []
+      - id: character-rival
+        children: []
+  fonts:
+    items: {}
+    tree: []
+  transforms:
+    items: {}
+    tree: []
+  colors:
+    items: {}
+    tree: []
+  textStyles:
+    items: {}
+    tree: []
+  variables:
+    items: {}
+    tree: []
+  layouts:
+    items: {}
+    tree: []
+  controls:
+    items: {}
+    tree: []
+  assetPacks:
+    items: {}
+    tree: []

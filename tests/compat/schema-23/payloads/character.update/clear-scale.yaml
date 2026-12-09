@@ -1,0 +1,7 @@
+schemaVersion: 23
+type: character.update
+payload:
+  characterId: item-a
+  data:
+    scaleX: null
+    scaleY: null

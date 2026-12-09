@@ -1394,6 +1394,23 @@ const createContainerReadingDirectionState = () => {
   return state;
 };
 
+// Added in schema 23: a character scales its sprites, on both axes or one.
+const createCharacterScaleState = () => {
+  const state = createCharacterBaseState();
+  const hero = state.characters.items["character-hero"];
+  hero.scaleX = 0.5;
+  hero.scaleY = 0.5;
+  state.characters.items["character-rival"] = {
+    id: "character-rival",
+    type: "character",
+    name: "Rival",
+    scaleY: 1.25,
+    sprites: createEmptyNestedCollection(),
+  };
+  state.characters.tree.push(createTreeNode("character-rival"));
+  return state;
+};
+
 const createEmptySpritesheetState = () => {
   const state = createRichCompatibilityState();
   state.spritesheets.items["spritesheet-empty"] = {
@@ -3193,6 +3210,44 @@ const payloadFixtures = [
       description: "Lead actor",
       shortcut: "2",
     },
+    // Added in schema 23: a character scales its sprites.
+    createExtras: {
+      scaled: {
+        characterId: "item-a",
+        data: {
+          type: "character",
+          name: "Hero",
+          scaleX: 0.5,
+          scaleY: 0.5,
+          sprites: createEmptyNestedCollection(),
+        },
+      },
+      "scaled-one-axis": {
+        characterId: "item-a",
+        data: {
+          type: "character",
+          name: "Hero",
+          scaleY: 1.25,
+          sprites: createEmptyNestedCollection(),
+        },
+      },
+    },
+    updateExtras: {
+      scale: {
+        characterId: "item-a",
+        data: {
+          scaleX: 0.5,
+          scaleY: 0.75,
+        },
+      },
+      "clear-scale": {
+        characterId: "item-a",
+        data: {
+          scaleX: null,
+          scaleY: null,
+        },
+      },
+    },
   }),
   ...createFolderedPayloadSets({
     family: "layout",
@@ -3990,6 +4045,10 @@ const stateFixtures = [
     state: createContainerReadingDirectionState(),
   },
   {
+    fixtureName: "character-scale-project",
+    state: createCharacterScaleState(),
+  },
+  {
     fixtureName: "empty-spritesheet-project",
     state: createEmptySpritesheetState(),
   },
@@ -4029,6 +4088,83 @@ const stateFixtures = [
 ];
 
 const streamFixtures = [
+  {
+    // A character is created with a scale, changes one axis, drops the other,
+    // and a second character gets a scale after it was created without one.
+    fixtureName: "character-scale",
+    initialState: createEmptyTestState(),
+    commands: [
+      { type: "project.create", payload: { state: createEmptyTestState() } },
+      {
+        type: "character.create",
+        payload: {
+          characterId: "character-hero",
+          data: {
+            type: "character",
+            name: "Hero",
+            scaleX: 0.5,
+            scaleY: 0.5,
+            sprites: { items: {}, tree: [] },
+          },
+        },
+      },
+      {
+        type: "character.update",
+        payload: {
+          characterId: "character-hero",
+          data: { scaleX: 0.75 },
+        },
+      },
+      {
+        type: "character.update",
+        payload: {
+          characterId: "character-hero",
+          data: { scaleY: null },
+        },
+      },
+      {
+        type: "character.create",
+        payload: {
+          characterId: "character-rival",
+          data: {
+            type: "character",
+            name: "Rival",
+            sprites: { items: {}, tree: [] },
+          },
+        },
+      },
+      {
+        type: "character.update",
+        payload: {
+          characterId: "character-rival",
+          data: { name: "Rival Updated", scaleX: 2, scaleY: 2 },
+        },
+      },
+    ],
+    expectedFinalState: (() => {
+      const state = createEmptyTestState();
+      state.characters.items["character-hero"] = {
+        id: "character-hero",
+        type: "character",
+        name: "Hero",
+        scaleX: 0.75,
+        sprites: { items: {}, tree: [] },
+      };
+      state.characters.items["character-rival"] = {
+        id: "character-rival",
+        type: "character",
+        name: "Rival Updated",
+        scaleX: 2,
+        scaleY: 2,
+        sprites: { items: {}, tree: [] },
+      };
+      state.characters.tree = [
+        createTreeNode("character-hero"),
+        createTreeNode("character-rival"),
+      ];
+      return state;
+    })(),
+  },
   {
     // A right-to-left row turns back to left to right, and a control gets a
     // right-to-left column.

@@ -379,6 +379,7 @@ const upgradeFixtureForCurrentSchema = (fixture) => {
     case 20:
     case 21:
     case 22:
+    case 23:
       if (fixture.kind === "state") {
         return upgradeSchema4StateFixture(fixture);
       }

@@ -421,7 +421,11 @@ const SAVE_LOAD_DATE_FORMATS = new Set([
   "DD MMM YYYY",
   "YYYY年MM月DD日",
 ]);
-export const SCHEMA_VERSION = 22;
+export const SCHEMA_VERSION = 23;
+// A character's scale resizes its sprites before a transform applies, so it
+// has to be greater than 0. Route Engine reads the same fields from the
+// character resource.
+const CHARACTER_SCALE_FIELDS = ["scaleX", "scaleY"];
 const LAYOUT_CONTAINER_ELEMENT_TYPES = [
   "folder",
   "container",
@@ -7242,6 +7246,7 @@ const validateCharacterItems = ({ items, path, errorFactory }) => {
                 "shortcut",
                 "nameVariableId",
                 "fileId",
+                ...CHARACTER_SCALE_FIELDS,
                 "sprites",
               ],
         path: itemPath,
@@ -7328,6 +7333,15 @@ const validateCharacterItems = ({ items, path, errorFactory }) => {
           errorFactory,
           `${itemPath}.fileId must be a non-empty string when provided`,
         );
+      }
+
+      for (const key of CHARACTER_SCALE_FIELDS) {
+        if (item[key] !== undefined && !isPositiveFiniteNumber(item[key])) {
+          return invalidFromErrorFactory(
+            errorFactory,
+            `${itemPath}.${key} must be a finite number greater than 0 when provided`,
+          );
+        }
       }
 
       {
@@ -7829,6 +7843,12 @@ const applyCharacterUpdate = ({ currentItem, data }) => {
     (data.nameVariableId === undefined || data.nameVariableId === "")
   ) {
     delete nextItem.nameVariableId;
+  }
+
+  for (const key of CHARACTER_SCALE_FIELDS) {
+    if (data[key] === null) {
+      delete nextItem[key];
+    }
   }
 
   return nextItem;
@@ -15030,6 +15050,7 @@ const validateCharacterCreateData = ({ data, errorFactory }) => {
               "shortcut",
               "nameVariableId",
               "fileId",
+              ...CHARACTER_SCALE_FIELDS,
               "sprites",
             ],
       path: "payload.data",
@@ -15101,6 +15122,15 @@ const validateCharacterCreateData = ({ data, errorFactory }) => {
       );
     }
 
+    for (const key of CHARACTER_SCALE_FIELDS) {
+      if (data[key] !== undefined && !isPositiveFiniteNumber(data[key])) {
+        return invalidFromErrorFactory(
+          errorFactory,
+          `payload.data.${key} must be a finite number greater than 0 when provided`,
+        );
+      }
+    }
+
     if (data.sprites !== undefined) {
       {
         const result = validateNestedCollection({
@@ -15137,6 +15167,7 @@ const validateCharacterUpdateData = ({ data, errorFactory }) => {
         "shortcut",
         "nameVariableId",
         "fileId",
+        ...CHARACTER_SCALE_FIELDS,
       ],
       path: "payload.data",
       errorFactory,
@@ -15212,6 +15243,20 @@ const validateCharacterUpdateData = ({ data, errorFactory }) => {
       errorFactory,
       "payload.data.fileId must be a non-empty string when provided",
     );
+  }
+
+  // null removes the scale, so the character is back at its sprites' size.
+  for (const key of CHARACTER_SCALE_FIELDS) {
+    if (
+      data[key] !== undefined &&
+      data[key] !== null &&
+      !isPositiveFiniteNumber(data[key])
+    ) {
+      return invalidFromErrorFactory(
+        errorFactory,
+        `payload.data.${key} must be a finite number greater than 0 or null`,
+      );
+    }
   }
 };
 
@@ -22583,6 +22628,12 @@ const COMMAND_DEFINITIONS = [
 
       if (payload.data.nameVariableId !== undefined) {
         item.nameVariableId = payload.data.nameVariableId;
+      }
+
+      for (const key of CHARACTER_SCALE_FIELDS) {
+        if (payload.data[key] !== undefined) {
+          item[key] = payload.data[key];
+        }
       }
 
       assignOptionalTagIds({

@@ -1,0 +1,6 @@
+schemaVersion: 23
+type: tag.delete
+payload:
+  scopeKey: images
+  tagIds:
+    - tag-bg
