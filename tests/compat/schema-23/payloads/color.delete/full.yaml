@@ -1,0 +1,6 @@
+schemaVersion: 23
+type: color.delete
+payload:
+  colorIds:
+    - item-a
+    - item-b

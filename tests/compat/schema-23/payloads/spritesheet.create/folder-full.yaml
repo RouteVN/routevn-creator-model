@@ -1,0 +1,7 @@
+schemaVersion: 23
+type: spritesheet.create
+payload:
+  spritesheetId: folder-a
+  data:
+    type: folder
+    name: Folder A

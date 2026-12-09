@@ -310,6 +310,33 @@ children up on the right. Route Graphics ignores it for containers whose
 `direction` is `absolute`. The field is only allowed on container elements,
 not on folders or other element types.
 
+## Character Scale
+
+Schema 23 lets a character set `scaleX` and `scaleY`, so sprites uploaded at
+a different size from the rest of the cast can share its transforms:
+
+```js
+{
+  id: "character-hero",
+  type: "character",
+  name: "Hero",
+  scaleX: 0.5, // optional
+  scaleY: 0.5, // optional
+  sprites: { items: {}, tree: [] },
+}
+```
+
+Each is a finite number greater than 0, and a character without one is shown
+at the size of its sprites on that axis. `character.create` takes the same
+fields, and `character.update` takes a number to set one or `null` to remove
+it. Character folders cannot have a scale.
+
+Route Engine 1.57.0 reads the same two fields from the character resource. It
+resizes the character's sprites before the transform applies, so the scale
+multiplies with the transform's own scale. A dialogue portrait is scaled by
+the character named in the line's `dialogue.character.sprite.characterId`;
+line actions are stored as given, so that field needs no model support.
+
 ## Asset Packs
 
 Schema 18 adds the `assetPacks` collection. A project can hold several asset

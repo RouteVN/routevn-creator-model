@@ -1,0 +1,11 @@
+schemaVersion: 23
+type: character.create
+payload:
+  characterId: item-a
+  data:
+    type: character
+    name: Hero
+    scaleY: 1.25
+    sprites:
+      items: {}
+      tree: []

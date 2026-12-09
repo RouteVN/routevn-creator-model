@@ -1,0 +1,6 @@
+schemaVersion: 23
+type: layout.delete
+payload:
+  layoutIds:
+    - item-a
+    - item-b

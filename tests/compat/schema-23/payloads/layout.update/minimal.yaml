@@ -1,0 +1,6 @@
+schemaVersion: 23
+type: layout.update
+payload:
+  layoutId: item-a
+  data:
+    name: Dialogue Updated
