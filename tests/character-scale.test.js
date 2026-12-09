@@ -234,8 +234,10 @@ test.each(
   });
 });
 
+// The payload check has to reject it: without that check the command would
+// still fail, but only when the resulting state is validated.
 test.each(["scaleX", "scaleY"])(
-  "a rejected %s leaves the character as it was",
+  "processCommand rejects a %s of 0 as a payload error and returns no state",
   (key) => {
     const state = stateWithHero({ scaleX: 0.5, scaleY: 0.5 });
     const before = structuredClone(state);
@@ -245,7 +247,14 @@ test.each(["scaleX", "scaleY"])(
       command: updateCharacter({ [key]: 0 }),
     });
 
-    expect(result.valid).toBe(false);
+    expect(result).toMatchObject({
+      valid: false,
+      error: {
+        code: "payload_validation_failed",
+        message: `payload.data.${key} must be a finite number greater than 0 or null`,
+      },
+    });
+    expect(result).not.toHaveProperty("state");
     expect(state).toEqual(before);
   },
 );
