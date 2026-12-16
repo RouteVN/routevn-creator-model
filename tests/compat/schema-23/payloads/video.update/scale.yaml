@@ -1,0 +1,7 @@
+schemaVersion: 23
+type: video.update
+payload:
+  videoId: item-a
+  data:
+    scaleX: 0.5
+    scaleY: 0.75

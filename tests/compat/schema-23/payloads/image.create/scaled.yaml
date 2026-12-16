@@ -1,0 +1,12 @@
+schemaVersion: 23
+type: image.create
+payload:
+  imageId: item-a
+  data:
+    type: image
+    name: Background
+    fileId: file-image
+    width: 3840
+    height: 2160
+    scaleX: 0.5
+    scaleY: 0.5

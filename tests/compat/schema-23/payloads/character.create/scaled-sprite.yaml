@@ -1,0 +1,19 @@
+schemaVersion: 23
+type: character.create
+payload:
+  characterId: item-a
+  data:
+    type: character
+    name: Hero
+    sprites:
+      items:
+        sprite-a:
+          id: sprite-a
+          type: image
+          name: Smile
+          fileId: file-smile
+          scaleX: 0.5
+          scaleY: 0.5
+      tree:
+        - id: sprite-a
+          children: []

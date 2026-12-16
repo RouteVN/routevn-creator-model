@@ -1,0 +1,13 @@
+schemaVersion: 23
+type: video.create
+payload:
+  videoId: item-a
+  data:
+    type: video
+    name: Opening
+    fileId: file-video
+    thumbnailFileId: thumb-video
+    width: 3840
+    height: 2160
+    scaleX: 0.5
+    scaleY: 0.5

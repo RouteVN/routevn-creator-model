@@ -1,0 +1,8 @@
+schemaVersion: 23
+type: character.sprite.update
+payload:
+  characterId: character-hero
+  spriteId: sprite-a
+  data:
+    scaleX: 0.5
+    scaleY: 0.75
