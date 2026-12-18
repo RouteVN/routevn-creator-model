@@ -1,0 +1,19 @@
+schemaVersion: 23
+type: spritesheet.create
+payload:
+  spritesheetId: item-a
+  data:
+    type: spritesheet
+    name: Hero Idle
+    fileId: file-image
+    width: 512
+    height: 512
+    scaleX: 0.5
+    scaleY: 0.5
+    jsonData:
+      meta:
+        image: hero-idle.png
+    animations:
+      idle:
+        frames:
+          - 0

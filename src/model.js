@@ -422,10 +422,10 @@ const SAVE_LOAD_DATE_FORMATS = new Set([
   "YYYY年MM月DD日",
 ]);
 export const SCHEMA_VERSION = 23;
-// A character's scale resizes its sprites before a transform applies, so it
-// has to be greater than 0. Route Engine reads the same fields from the
-// character resource.
-const CHARACTER_SCALE_FIELDS = ["scaleX", "scaleY"];
+// A scale resizes a character's sprites, or an image, video, spritesheet or
+// character sprite, before a transform applies, so it has to be greater than
+// 0. Route Engine reads the same fields from the matching resource.
+const SCALE_FIELDS = ["scaleX", "scaleY"];
 const LAYOUT_CONTAINER_ELEMENT_TYPES = [
   "folder",
   "container",
@@ -720,6 +720,52 @@ const invalidFromDomainError = (error) => ({
 
 const invalidFromErrorFactory = (errorFactory, message, details) =>
   invalidFromDomainError(errorFactory(message, details));
+
+// Checks the optional scaleX and scaleY of an item or a payload. An update
+// passes allowNull, because null removes the scale.
+const validateOptionalScaleFields = ({
+  value,
+  path,
+  errorFactory,
+  allowNull = false,
+}) => {
+  for (const key of SCALE_FIELDS) {
+    const scale = value[key];
+    if (
+      scale === undefined ||
+      (allowNull && scale === null) ||
+      isPositiveFiniteNumber(scale)
+    ) {
+      continue;
+    }
+
+    return invalidFromErrorFactory(
+      errorFactory,
+      allowNull
+        ? `${path}.${key} must be a finite number greater than 0 or null`
+        : `${path}.${key} must be a finite number greater than 0 when provided`,
+    );
+  }
+};
+
+const assignOptionalScaleFields = ({ target, data }) => {
+  for (const key of SCALE_FIELDS) {
+    if (data[key] !== undefined) {
+      target[key] = data[key];
+    }
+  }
+};
+
+// An update sends null to remove a scale.
+const removeClearedScaleFields = ({ item, data }) => {
+  for (const key of SCALE_FIELDS) {
+    if (data[key] === null) {
+      delete item[key];
+    }
+  }
+
+  return item;
+};
 
 const validateExactKeys = ({ value, expectedKeys, path, errorFactory }) => {
   if (!isPlainObject(value)) {
@@ -1081,6 +1127,7 @@ const validateImageItems = ({ items, path, errorFactory }) => {
                 "fileId",
                 "width",
                 "height",
+                ...SCALE_FIELDS,
               ],
         path: itemPath,
         errorFactory,
@@ -1160,6 +1207,17 @@ const validateImageItems = ({ items, path, errorFactory }) => {
           errorFactory,
           `${itemPath}.height must be a finite number`,
         );
+      }
+
+      {
+        const result = validateOptionalScaleFields({
+          value: item,
+          path: itemPath,
+          errorFactory,
+        });
+        if (result?.valid === false) {
+          return result;
+        }
       }
     }
   }
@@ -1352,6 +1410,7 @@ const validateSpritesheetItems = ({ items, path, errorFactory }) => {
                 "frameCount",
                 "width",
                 "height",
+                ...SCALE_FIELDS,
                 "jsonData",
                 "animations",
                 "frameSource",
@@ -1435,6 +1494,17 @@ const validateSpritesheetItems = ({ items, path, errorFactory }) => {
             errorFactory,
             `${itemPath}.${key} must be a finite number when provided`,
           );
+        }
+      }
+
+      {
+        const result = validateOptionalScaleFields({
+          value: item,
+          path: itemPath,
+          errorFactory,
+        });
+        if (result?.valid === false) {
+          return result;
         }
       }
 
@@ -1701,6 +1771,7 @@ const validateVideoItems = ({ items, path, errorFactory }) => {
                 "duration",
                 "width",
                 "height",
+                ...SCALE_FIELDS,
               ],
         path: itemPath,
         errorFactory,
@@ -1784,6 +1855,17 @@ const validateVideoItems = ({ items, path, errorFactory }) => {
           errorFactory,
           `${itemPath}.height must be a finite number`,
         );
+      }
+
+      {
+        const result = validateOptionalScaleFields({
+          value: item,
+          path: itemPath,
+          errorFactory,
+        });
+        if (result?.valid === false) {
+          return result;
+        }
       }
     }
   }
@@ -5721,6 +5803,7 @@ const validateCharacterSpriteItems = ({
                 "fileId",
                 "width",
                 "height",
+                ...SCALE_FIELDS,
               ],
         path: itemPath,
         errorFactory,
@@ -5802,6 +5885,17 @@ const validateCharacterSpriteItems = ({
           errorFactory,
           `${itemPath}.height must be a finite number when provided`,
         );
+      }
+
+      {
+        const result = validateOptionalScaleFields({
+          value: item,
+          path: itemPath,
+          errorFactory,
+        });
+        if (result?.valid === false) {
+          return result;
+        }
       }
     }
   }
@@ -7246,7 +7340,7 @@ const validateCharacterItems = ({ items, path, errorFactory }) => {
                 "shortcut",
                 "nameVariableId",
                 "fileId",
-                ...CHARACTER_SCALE_FIELDS,
+                ...SCALE_FIELDS,
                 "sprites",
               ],
         path: itemPath,
@@ -7335,12 +7429,14 @@ const validateCharacterItems = ({ items, path, errorFactory }) => {
         );
       }
 
-      for (const key of CHARACTER_SCALE_FIELDS) {
-        if (item[key] !== undefined && !isPositiveFiniteNumber(item[key])) {
-          return invalidFromErrorFactory(
-            errorFactory,
-            `${itemPath}.${key} must be a finite number greater than 0 when provided`,
-          );
+      {
+        const result = validateOptionalScaleFields({
+          value: item,
+          path: itemPath,
+          errorFactory,
+        });
+        if (result?.valid === false) {
+          return result;
         }
       }
 
@@ -7845,13 +7941,7 @@ const applyCharacterUpdate = ({ currentItem, data }) => {
     delete nextItem.nameVariableId;
   }
 
-  for (const key of CHARACTER_SCALE_FIELDS) {
-    if (data[key] === null) {
-      delete nextItem[key];
-    }
-  }
-
-  return nextItem;
+  return removeClearedScaleFields({ item: nextItem, data });
 };
 
 const applyVariableEnumMetadata = ({ item, data }) => {
@@ -12025,6 +12115,7 @@ const validateImageCreateData = ({ data, errorFactory }) => {
               "fileId",
               "width",
               "height",
+              ...SCALE_FIELDS,
             ],
       path: "payload.data",
       errorFactory,
@@ -12090,6 +12181,17 @@ const validateImageCreateData = ({ data, errorFactory }) => {
         "payload.data.height must be a finite number",
       );
     }
+
+    {
+      const result = validateOptionalScaleFields({
+        value: data,
+        path: "payload.data",
+        errorFactory,
+      });
+      if (result?.valid === false) {
+        return result;
+      }
+    }
   }
 };
 
@@ -12105,6 +12207,7 @@ const validateImageUpdateData = ({ data, errorFactory }) => {
         "fileId",
         "width",
         "height",
+        ...SCALE_FIELDS,
       ],
       path: "payload.data",
       errorFactory,
@@ -12176,6 +12279,18 @@ const validateImageUpdateData = ({ data, errorFactory }) => {
       "payload.data.height must be a finite number",
     );
   }
+
+  {
+    const result = validateOptionalScaleFields({
+      value: data,
+      path: "payload.data",
+      errorFactory,
+      allowNull: true,
+    });
+    if (result?.valid === false) {
+      return result;
+    }
+  }
 };
 
 const validateSpritesheetCreateData = ({ data, errorFactory }) => {
@@ -12211,6 +12326,7 @@ const validateSpritesheetCreateData = ({ data, errorFactory }) => {
               "frameCount",
               "width",
               "height",
+              ...SCALE_FIELDS,
               "jsonData",
               "animations",
               "frameSource",
@@ -12282,6 +12398,17 @@ const validateSpritesheetCreateData = ({ data, errorFactory }) => {
       }
     }
 
+    {
+      const result = validateOptionalScaleFields({
+        value: data,
+        path: "payload.data",
+        errorFactory,
+      });
+      if (result?.valid === false) {
+        return result;
+      }
+    }
+
     if (!isPlainObject(data.jsonData)) {
       return invalidFromErrorFactory(
         errorFactory,
@@ -12328,6 +12455,7 @@ const validateSpritesheetUpdateData = ({ data, errorFactory }) => {
         "frameCount",
         "width",
         "height",
+        ...SCALE_FIELDS,
         "jsonData",
         "animations",
         "frameSource",
@@ -12409,6 +12537,18 @@ const validateSpritesheetUpdateData = ({ data, errorFactory }) => {
         errorFactory,
         `payload.data.${key} must be a finite number or null`,
       );
+    }
+  }
+
+  {
+    const result = validateOptionalScaleFields({
+      value: data,
+      path: "payload.data",
+      errorFactory,
+      allowNull: true,
+    });
+    if (result?.valid === false) {
+      return result;
     }
   }
 
@@ -12811,6 +12951,7 @@ const validateVideoCreateData = ({ data, errorFactory }) => {
               "duration",
               "width",
               "height",
+              ...SCALE_FIELDS,
             ],
       path: "payload.data",
       errorFactory,
@@ -12880,6 +13021,17 @@ const validateVideoCreateData = ({ data, errorFactory }) => {
         "payload.data.height must be a finite number",
       );
     }
+
+    {
+      const result = validateOptionalScaleFields({
+        value: data,
+        path: "payload.data",
+        errorFactory,
+      });
+      if (result?.valid === false) {
+        return result;
+      }
+    }
   }
 };
 
@@ -12896,6 +13048,7 @@ const validateVideoUpdateData = ({ data, errorFactory }) => {
         "duration",
         "width",
         "height",
+        ...SCALE_FIELDS,
       ],
       path: "payload.data",
       errorFactory,
@@ -12973,6 +13126,18 @@ const validateVideoUpdateData = ({ data, errorFactory }) => {
       errorFactory,
       "payload.data.height must be a finite number",
     );
+  }
+
+  {
+    const result = validateOptionalScaleFields({
+      value: data,
+      path: "payload.data",
+      errorFactory,
+      allowNull: true,
+    });
+    if (result?.valid === false) {
+      return result;
+    }
   }
 };
 
@@ -14867,6 +15032,7 @@ const validateCharacterSpriteCreateData = ({ data, errorFactory }) => {
               "thumbnailFileId",
               "width",
               "height",
+              ...SCALE_FIELDS,
             ],
       path: "payload.data",
       errorFactory,
@@ -14932,6 +15098,17 @@ const validateCharacterSpriteCreateData = ({ data, errorFactory }) => {
         "payload.data.height must be a finite number when provided",
       );
     }
+
+    {
+      const result = validateOptionalScaleFields({
+        value: data,
+        path: "payload.data",
+        errorFactory,
+      });
+      if (result?.valid === false) {
+        return result;
+      }
+    }
   }
 };
 
@@ -14947,6 +15124,7 @@ const validateCharacterSpriteUpdateData = ({ data, errorFactory }) => {
         "thumbnailFileId",
         "width",
         "height",
+        ...SCALE_FIELDS,
       ],
       path: "payload.data",
       errorFactory,
@@ -15018,6 +15196,18 @@ const validateCharacterSpriteUpdateData = ({ data, errorFactory }) => {
       "payload.data.height must be a finite number when provided",
     );
   }
+
+  {
+    const result = validateOptionalScaleFields({
+      value: data,
+      path: "payload.data",
+      errorFactory,
+      allowNull: true,
+    });
+    if (result?.valid === false) {
+      return result;
+    }
+  }
 };
 
 const validateCharacterCreateData = ({ data, errorFactory }) => {
@@ -15050,7 +15240,7 @@ const validateCharacterCreateData = ({ data, errorFactory }) => {
               "shortcut",
               "nameVariableId",
               "fileId",
-              ...CHARACTER_SCALE_FIELDS,
+              ...SCALE_FIELDS,
               "sprites",
             ],
       path: "payload.data",
@@ -15122,12 +15312,14 @@ const validateCharacterCreateData = ({ data, errorFactory }) => {
       );
     }
 
-    for (const key of CHARACTER_SCALE_FIELDS) {
-      if (data[key] !== undefined && !isPositiveFiniteNumber(data[key])) {
-        return invalidFromErrorFactory(
-          errorFactory,
-          `payload.data.${key} must be a finite number greater than 0 when provided`,
-        );
+    {
+      const result = validateOptionalScaleFields({
+        value: data,
+        path: "payload.data",
+        errorFactory,
+      });
+      if (result?.valid === false) {
+        return result;
       }
     }
 
@@ -15167,7 +15359,7 @@ const validateCharacterUpdateData = ({ data, errorFactory }) => {
         "shortcut",
         "nameVariableId",
         "fileId",
-        ...CHARACTER_SCALE_FIELDS,
+        ...SCALE_FIELDS,
       ],
       path: "payload.data",
       errorFactory,
@@ -15246,16 +15438,15 @@ const validateCharacterUpdateData = ({ data, errorFactory }) => {
   }
 
   // null removes the scale, so the character is back at its sprites' size.
-  for (const key of CHARACTER_SCALE_FIELDS) {
-    if (
-      data[key] !== undefined &&
-      data[key] !== null &&
-      !isPositiveFiniteNumber(data[key])
-    ) {
-      return invalidFromErrorFactory(
-        errorFactory,
-        `payload.data.${key} must be a finite number greater than 0 or null`,
-      );
+  {
+    const result = validateOptionalScaleFields({
+      value: data,
+      path: "payload.data",
+      errorFactory,
+      allowNull: true,
+    });
+    if (result?.valid === false) {
+      return result;
     }
   }
 };
@@ -17328,6 +17519,8 @@ const COMMAND_DEFINITIONS = [
         item.height = payload.data.height;
       }
 
+      assignOptionalScaleFields({ target: item, data: payload.data });
+
       assignOptionalTagIds({
         target: item,
         tagIds: payload.data.tagIds,
@@ -17348,7 +17541,7 @@ const COMMAND_DEFINITIONS = [
         data: payload.data,
       });
 
-      for (const key of ["width", "height", "frameSource"]) {
+      for (const key of ["width", "height", ...SCALE_FIELDS, "frameSource"]) {
         if (payload.data[key] === null) {
           delete nextItem[key];
         }
@@ -18947,6 +19140,7 @@ const COMMAND_DEFINITIONS = [
         if (payload.data.height !== undefined) {
           nextImage.height = payload.data.height;
         }
+        assignOptionalScaleFields({ target: nextImage, data: payload.data });
 
         assignOptionalTagIds({
           target: nextImage,
@@ -19014,6 +19208,7 @@ const COMMAND_DEFINITIONS = [
           payload.data.thumbnailFileId !== undefined ||
           payload.data.width !== undefined ||
           payload.data.height !== undefined ||
+          SCALE_FIELDS.some((key) => payload.data[key] !== undefined) ||
           payload.data.tagIds !== undefined)
       ) {
         return invalidPrecondition(
@@ -19047,8 +19242,11 @@ const COMMAND_DEFINITIONS = [
     },
     reduce: ({ state, payload }) => {
       const currentImage = state.images.items[payload.imageId];
-      state.images.items[payload.imageId] = applyTagIdsUpdate({
-        currentItem: currentImage,
+      state.images.items[payload.imageId] = removeClearedScaleFields({
+        item: applyTagIdsUpdate({
+          currentItem: currentImage,
+          data: payload.data,
+        }),
         data: payload.data,
       });
       return state;
@@ -20255,6 +20453,7 @@ const COMMAND_DEFINITIONS = [
         if (payload.data.height !== undefined) {
           nextVideo.height = payload.data.height;
         }
+        assignOptionalScaleFields({ target: nextVideo, data: payload.data });
 
         assignOptionalTagIds({
           target: nextVideo,
@@ -20323,6 +20522,7 @@ const COMMAND_DEFINITIONS = [
           payload.data.duration !== undefined ||
           payload.data.width !== undefined ||
           payload.data.height !== undefined ||
+          SCALE_FIELDS.some((key) => payload.data[key] !== undefined) ||
           payload.data.tagIds !== undefined)
       ) {
         return invalidPrecondition(
@@ -20356,8 +20556,11 @@ const COMMAND_DEFINITIONS = [
     },
     reduce: ({ state, payload }) => {
       const currentVideo = state.videos.items[payload.videoId];
-      state.videos.items[payload.videoId] = applyTagIdsUpdate({
-        currentItem: currentVideo,
+      state.videos.items[payload.videoId] = removeClearedScaleFields({
+        item: applyTagIdsUpdate({
+          currentItem: currentVideo,
+          data: payload.data,
+        }),
         data: payload.data,
       });
       return state;
@@ -22630,11 +22833,7 @@ const COMMAND_DEFINITIONS = [
         item.nameVariableId = payload.data.nameVariableId;
       }
 
-      for (const key of CHARACTER_SCALE_FIELDS) {
-        if (payload.data[key] !== undefined) {
-          item[key] = payload.data[key];
-        }
-      }
+      assignOptionalScaleFields({ target: item, data: payload.data });
 
       assignOptionalTagIds({
         target: item,
@@ -23414,8 +23613,11 @@ const COMMAND_DEFINITIONS = [
       });
       const currentItem = collection.items[payload.spriteId];
 
-      collection.items[payload.spriteId] = applyTagIdsUpdate({
-        currentItem,
+      collection.items[payload.spriteId] = removeClearedScaleFields({
+        item: applyTagIdsUpdate({
+          currentItem,
+          data: payload.data,
+        }),
         data: payload.data,
       });
 

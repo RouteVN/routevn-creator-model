@@ -337,6 +337,36 @@ multiplies with the transform's own scale. A dialogue portrait is scaled by
 the character named in the line's `dialogue.character.sprite.characterId`;
 line actions are stored as given, so that field needs no model support.
 
+## Image, Video, Spritesheet And Sprite Scale
+
+Schema 23 (from 1.23.1) lets an image, video, spritesheet or character sprite
+set `scaleX` and `scaleY` too, so a file uploaded larger or smaller than the
+stage is shown at the right size without transforms of its own:
+
+```js
+{
+  id: "image-classroom",
+  type: "image",
+  name: "Classroom",
+  fileId: "file-classroom",
+  width: 3840,
+  height: 2160,
+  scaleX: 0.5, // optional
+  scaleY: 0.5, // optional
+}
+```
+
+Each is a finite number greater than 0, as on a character. `image.create`,
+`video.create`, `spritesheet.create`, `character.sprite.create` and the sprites
+of `character.create` take the same fields, and `image.update`,
+`video.update`, `spritesheet.update` and `character.sprite.update` take a
+number to set one or `null` to remove it. Folders cannot have a scale.
+
+Route Engine 1.58.0 reads the same two fields from image, video and
+spritesheet resources, and resizes them from their `width` and `height` before
+the transform applies. A character sprite reaches Route Engine as an image
+resource, so its scale multiplies with its character's scale.
+
 ## Asset Packs
 
 Schema 18 adds the `assetPacks` collection. A project can hold several asset

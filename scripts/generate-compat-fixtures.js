@@ -1411,6 +1411,24 @@ const createCharacterScaleState = () => {
   return state;
 };
 
+// Added to schema 23 in 1.23.1: an image, video, spritesheet or character
+// sprite scales itself, on both axes or one.
+const createResourceScaleState = () => {
+  const state = createRichCompatibilityState();
+  Object.assign(state.images.items["image-rich"], {
+    width: 3840,
+    height: 2160,
+    scaleX: 0.5,
+    scaleY: 0.5,
+  });
+  Object.assign(state.videos.items["video-rich"], { scaleX: 0.5, scaleY: 0.5 });
+  state.spritesheets.items["spritesheet-rich"].scaleY = 2;
+  const sprites = state.characters.items["character-hero"].sprites.items;
+  Object.assign(sprites["sprite-a"], { scaleX: 0.5, scaleY: 0.5 });
+  sprites["sprite-b"].scaleX = 1.25;
+  return state;
+};
+
 const createEmptySpritesheetState = () => {
   const state = createRichCompatibilityState();
   state.spritesheets.items["spritesheet-empty"] = {
@@ -3426,6 +3444,175 @@ const payloadFixtures = [
       },
     },
   ),
+  // Added to schema 23 in 1.23.1: images, videos, spritesheets and character
+  // sprites scale themselves, and an update removes a scale with null.
+  {
+    type: "image.create",
+    fixtureName: "scaled",
+    payload: {
+      imageId: "item-a",
+      data: {
+        type: "image",
+        name: "Background",
+        fileId: "file-image",
+        width: 3840,
+        height: 2160,
+        scaleX: 0.5,
+        scaleY: 0.5,
+      },
+    },
+  },
+  {
+    type: "image.create",
+    fixtureName: "scaled-one-axis",
+    payload: {
+      imageId: "item-a",
+      data: {
+        type: "image",
+        name: "Background",
+        fileId: "file-image",
+        scaleY: 1.25,
+      },
+    },
+  },
+  {
+    type: "image.update",
+    fixtureName: "scale",
+    payload: { imageId: "item-a", data: { scaleX: 0.5, scaleY: 0.75 } },
+  },
+  {
+    type: "image.update",
+    fixtureName: "clear-scale",
+    payload: { imageId: "item-a", data: { scaleX: null, scaleY: null } },
+  },
+  {
+    type: "video.create",
+    fixtureName: "scaled",
+    payload: {
+      videoId: "item-a",
+      data: {
+        type: "video",
+        name: "Opening",
+        fileId: "file-video",
+        thumbnailFileId: "thumb-video",
+        width: 3840,
+        height: 2160,
+        scaleX: 0.5,
+        scaleY: 0.5,
+      },
+    },
+  },
+  {
+    type: "video.update",
+    fixtureName: "scale",
+    payload: { videoId: "item-a", data: { scaleX: 0.5, scaleY: 0.75 } },
+  },
+  {
+    type: "video.update",
+    fixtureName: "clear-scale",
+    payload: { videoId: "item-a", data: { scaleX: null, scaleY: null } },
+  },
+  {
+    type: "spritesheet.create",
+    fixtureName: "scaled",
+    payload: {
+      spritesheetId: "item-a",
+      data: {
+        type: "spritesheet",
+        name: "Hero Idle",
+        fileId: "file-image",
+        width: 512,
+        height: 512,
+        scaleX: 0.5,
+        scaleY: 0.5,
+        jsonData: {
+          meta: {
+            image: "hero-idle.png",
+          },
+        },
+        animations: {
+          idle: {
+            frames: [0],
+          },
+        },
+      },
+    },
+  },
+  {
+    type: "spritesheet.update",
+    fixtureName: "scale",
+    payload: {
+      spritesheetId: "item-a",
+      data: { scaleX: 0.5, scaleY: 0.75 },
+    },
+  },
+  {
+    type: "spritesheet.update",
+    fixtureName: "clear-scale",
+    payload: {
+      spritesheetId: "item-a",
+      data: { scaleX: null, scaleY: null },
+    },
+  },
+  {
+    type: "character.sprite.create",
+    fixtureName: "scaled",
+    payload: {
+      characterId: "character-hero",
+      spriteId: "sprite-c",
+      data: {
+        type: "image",
+        name: "New Sprite",
+        fileId: "file-new-sprite",
+        width: 1024,
+        height: 1024,
+        scaleX: 0.5,
+        scaleY: 0.5,
+      },
+    },
+  },
+  {
+    type: "character.sprite.update",
+    fixtureName: "scale",
+    payload: {
+      characterId: "character-hero",
+      spriteId: "sprite-a",
+      data: { scaleX: 0.5, scaleY: 0.75 },
+    },
+  },
+  {
+    type: "character.sprite.update",
+    fixtureName: "clear-scale",
+    payload: {
+      characterId: "character-hero",
+      spriteId: "sprite-a",
+      data: { scaleX: null, scaleY: null },
+    },
+  },
+  {
+    type: "character.create",
+    fixtureName: "scaled-sprite",
+    payload: {
+      characterId: "item-a",
+      data: {
+        type: "character",
+        name: "Hero",
+        sprites: {
+          items: {
+            "sprite-a": {
+              id: "sprite-a",
+              type: "image",
+              name: "Smile",
+              fileId: "file-smile",
+              scaleX: 0.5,
+              scaleY: 0.5,
+            },
+          },
+          tree: [createTreeNode("sprite-a")],
+        },
+      },
+    },
+  },
   ...payloadSet(
     "character.sprite.delete",
     {
@@ -4049,6 +4236,10 @@ const stateFixtures = [
     state: createCharacterScaleState(),
   },
   {
+    fixtureName: "resource-scale-project",
+    state: createResourceScaleState(),
+  },
+  {
     fixtureName: "empty-spritesheet-project",
     state: createEmptySpritesheetState(),
   },
@@ -4088,6 +4279,106 @@ const stateFixtures = [
 ];
 
 const streamFixtures = [
+  {
+    // An image is created with a scale, changes one axis and drops the other;
+    // a video, a spritesheet and a new character sprite get a scale, and the
+    // spritesheet and the sprite drop one axis again.
+    fixtureName: "resource-scale",
+    initialState: createSparseCompatibilityState(),
+    commands: [
+      {
+        type: "image.create",
+        payload: {
+          imageId: "image-large",
+          data: {
+            type: "image",
+            name: "Large Image",
+            fileId: "file-image",
+            width: 3840,
+            height: 2160,
+            scaleX: 0.5,
+            scaleY: 0.5,
+          },
+        },
+      },
+      {
+        type: "image.update",
+        payload: { imageId: "image-large", data: { scaleX: 0.25 } },
+      },
+      {
+        type: "image.update",
+        payload: { imageId: "image-large", data: { scaleY: null } },
+      },
+      {
+        type: "video.update",
+        payload: { videoId: "video-main", data: { scaleX: 0.5, scaleY: 0.5 } },
+      },
+      {
+        type: "spritesheet.update",
+        payload: {
+          spritesheetId: "spritesheet-main",
+          data: { scaleX: 2, scaleY: 2 },
+        },
+      },
+      {
+        type: "spritesheet.update",
+        payload: {
+          spritesheetId: "spritesheet-main",
+          data: { scaleX: null },
+        },
+      },
+      {
+        type: "character.sprite.create",
+        payload: {
+          characterId: "character-main",
+          spriteId: "sprite-large",
+          data: {
+            type: "image",
+            name: "Large Smile",
+            fileId: "file-image",
+            scaleX: 0.5,
+            scaleY: 0.5,
+          },
+        },
+      },
+      {
+        type: "character.sprite.update",
+        payload: {
+          characterId: "character-main",
+          spriteId: "sprite-large",
+          data: { scaleX: 0.75, scaleY: null },
+        },
+      },
+    ],
+    expectedFinalState: (() => {
+      const state = createSparseCompatibilityState();
+      state.images.items["image-large"] = {
+        id: "image-large",
+        type: "image",
+        name: "Large Image",
+        fileId: "file-image",
+        width: 3840,
+        height: 2160,
+        scaleX: 0.25,
+      };
+      state.images.tree.push(createTreeNode("image-large"));
+      Object.assign(state.videos.items["video-main"], {
+        scaleX: 0.5,
+        scaleY: 0.5,
+      });
+      state.spritesheets.items["spritesheet-main"].scaleY = 2;
+      const sprites = state.characters.items["character-main"].sprites;
+      sprites.items["sprite-large"] = {
+        id: "sprite-large",
+        type: "image",
+        name: "Large Smile",
+        fileId: "file-image",
+        scaleX: 0.75,
+      };
+      sprites.tree.push(createTreeNode("sprite-large"));
+      return state;
+    })(),
+  },
   {
     // A character is created with a scale, changes one axis, drops the other,
     // and a second character gets a scale after it was created without one.
